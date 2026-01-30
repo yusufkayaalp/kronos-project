@@ -1,1 +1,620 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="theme-color" content="#1e293b">
+    <meta name="description" content="KRONOS MASTER - Akademik verimlilik için tasarlanmış Pomodoro ve görev yönetimi uygulaması">
+    <meta name="keywords" content="pomodoro, productivity, academic, study, timer, tasks">
+    <meta name="author" content="KRONOS MASTER">
+    
+    <!-- PWA Meta Tags -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="KRONOS">
+    
+    <!-- iOS Splash Screens -->
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="apple-touch-startup-image" href="icon-512.png">
+    
+    <!-- Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="icon-192.png">
+    
+    <title>KRONOS MASTER - Academic OS</title>
+    <style>
+        /* Fallback styles - CSS yüklenemezse */
+        body { background: #0f172a; color: #f1f5f9; margin: 0; padding: 0; }
+        * { box-sizing: border-box; }
+    </style>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+    <div id="led-ambient"></div>
+    
+    <!-- Login Screen -->
+    <div id="login-screen" class="screen active">
+        <div class="login-container">
+            <div class="logo-section">
+                <i data-lucide="brain-circuit" class="logo-icon"></i>
+                <h1>KRONOS MASTER</h1>
+                <p class="tagline">Academic Operating System</p>
+            </div>
+            
+            <div class="login-form">
+                <div class="input-group">
+                    <i data-lucide="mail"></i>
+                    <input type="email" id="login-email" placeholder="Email">
+                </div>
+                <div class="input-group">
+                    <i data-lucide="lock"></i>
+                    <input type="password" id="login-password" placeholder="Şifre">
+                </div>
+                <button id="login-btn" class="primary-btn">
+                    <i data-lucide="log-in"></i>
+                    <span>Giriş Yap</span>
+                </button>
+                <div id="login-error" class="error-message"></div>
+                <a href="#" id="forgot-password-link" style="text-align: center; color: var(--indigo-400); font-size: 0.875rem; text-decoration: none; margin-top: 0.5rem; display: block;">Şifremi Unuttum</a>
+                <div class="demo-info">
+                    <p>Demo: <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="e9888d848087a9829b8687869ac7999b86">[email&#160;protected]</a> / admin123</p>
+                    <p style="margin-top: 0.5rem;">
+                        <a href="#" id="register-link" style="color: var(--indigo-400); text-decoration: none;">
+                            Hesap oluştur
+                        </a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
 
+    <!-- Main App -->
+    <div id="main-app" class="screen">
+        <!-- Mobile Menu Button -->
+        <button id="mobile-menu-btn">
+            <i data-lucide="menu"></i>
+        </button>
+        
+        <!-- Sidebar -->
+        <aside id="sidebar">
+            <div class="sidebar-header">
+                <i data-lucide="brain-circuit"></i>
+                <span>KRONOS</span>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="#" data-page="dashboard" class="nav-item active">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" data-page="pomodoro" class="nav-item">
+                    <i data-lucide="timer"></i>
+                    <span>Pomodoro</span>
+                </a>
+                <a href="#" data-page="tasks" class="nav-item">
+                    <i data-lucide="list-checks"></i>
+                    <span>Görevler</span>
+                    <span id="task-badge" class="badge">0</span>
+                </a>
+                <a href="#" data-page="calendar" class="nav-item">
+                    <i data-lucide="calendar-days"></i>
+                    <span>Takvim</span>
+                </a>
+                <a href="#" data-page="analytics" class="nav-item">
+                    <i data-lucide="bar-chart-3"></i>
+                    <span>Analiz</span>
+                </a>
+                <a href="#" data-page="rehab" class="nav-item">
+                    <i data-lucide="heart-pulse"></i>
+                    <span>Rehabilitasyon</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <i data-lucide="user-circle"></i>
+                    <div class="user-details">
+                        <span id="user-email"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="fd888e988fbd968f9293928ed38d8f92">[email&#160;protected]</a></span>
+                        <span id="trial-status" class="trial-status">7 gün deneme</span>
+                    </div>
+                </div>
+                <button id="logout-btn" class="icon-btn">
+                    <i data-lucide="log-out"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main id="main-content">
+            <!-- Dashboard Page -->
+            <div id="page-dashboard" class="page active">
+                <header class="page-header">
+                    <h1>Dashboard</h1>
+                    <div class="header-actions">
+                        <div class="quick-stats">
+                            <div class="stat-item">
+                                <i data-lucide="clock"></i>
+                                <span id="total-time-today">0 dk</span>
+                            </div>
+                            <div class="stat-item">
+                                <i data-lucide="check-circle"></i>
+                                <span id="total-questions-today">0 soru</span>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+                
+                <div class="dashboard-grid">
+                    <div class="card quick-start">
+                        <h3><i data-lucide="zap"></i> Hızlı Başlat</h3>
+                        <button class="action-btn" data-quick-action="pomodoro">
+                            <i data-lucide="timer"></i>
+                            <span>Pomodoro Başlat</span>
+                        </button>
+                        <button class="action-btn" data-quick-action="task">
+                            <i data-lucide="plus-circle"></i>
+                            <span>Görev Ekle</span>
+                        </button>
+                    </div>
+                    
+                    <div class="card today-summary">
+                        <h3><i data-lucide="calendar-check"></i> Bugün</h3>
+                        <div class="summary-content">
+                            <div class="summary-item">
+                                <span>Toplam Çalışma</span>
+                                <strong id="summary-time">0 dk</strong>
+                            </div>
+                            <div class="summary-item">
+                                <span>Çözülen Soru</span>
+                                <strong id="summary-questions">0</strong>
+                            </div>
+                            <div class="summary-item">
+                                <span>Tamamlanan Görev</span>
+                                <strong id="summary-tasks">0</strong>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card streak-info">
+                        <h3><i data-lucide="flame"></i> Streak</h3>
+                        <div class="streak-display">
+                            <span class="streak-number" id="streak-count">0</span>
+                            <span class="streak-label">Gün</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pomodoro Page -->
+            <div id="page-pomodoro" class="page">
+                <header class="page-header">
+                    <h1>Pomodoro Timer</h1>
+                    <button id="focus-mode-btn" class="primary-btn">
+                        <i data-lucide="target"></i>
+                        <span>Odak Modu (25+5)</span>
+                    </button>
+                </header>
+                
+                <div class="pomodoro-container">
+                    <div class="timer-display">
+                        <div class="timer-circle">
+                            <svg class="timer-svg" viewBox="0 0 200 200">
+                                <circle class="timer-bg" cx="100" cy="100" r="90"></circle>
+                                <circle id="timer-progress" class="timer-progress" cx="100" cy="100" r="90"></circle>
+                            </svg>
+                            <div class="timer-text">
+                                <span id="timer-display">25:00</span>
+                                <span id="timer-label">Çalışma</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="timer-controls">
+                        <button id="timer-start" class="primary-btn large">
+                            <i data-lucide="play"></i>
+                            <span>Başlat</span>
+                        </button>
+                        <button id="timer-pause" class="secondary-btn large" style="display:none;">
+                            <i data-lucide="pause"></i>
+                            <span>Duraklat</span>
+                        </button>
+                        <button id="timer-reset" class="secondary-btn">
+                            <i data-lucide="rotate-ccw"></i>
+                            <span>Sıfırla</span>
+                        </button>
+                    </div>
+                    
+                    <div class="session-config">
+                        <h3>Oturum Ayarları</h3>
+                        <div class="config-group">
+                            <label>
+                                <span>Çalışma Süresi (dk)</span>
+                                <input type="number" id="work-duration" value="25" min="1" max="60">
+                            </label>
+                            <label>
+                                <span>Mola Süresi (dk)</span>
+                                <input type="number" id="break-duration" value="5" min="1" max="30">
+                            </label>
+                            <label>
+                                <span>Ders/Konu</span>
+                                <input type="text" id="session-subject" placeholder="Örn: Matematik">
+                            </label>
+                        </div>
+                        <p style="color: var(--slate-400); font-size: 0.875rem; margin-top: 1rem;">
+                            💡 Oturum bittiğinde çözdüğünüz soru sayısı sorulacak
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tasks Page -->
+            <div id="page-tasks" class="page">
+                <header class="page-header">
+                    <h1>Görevler</h1>
+                    <button id="add-task-btn" class="primary-btn">
+                        <i data-lucide="plus"></i>
+                        <span>Yeni Görev</span>
+                    </button>
+                </header>
+                
+                <div class="tasks-container">
+                    <div class="task-input-area" style="display:none;">
+                        <input type="text" id="new-task-input" placeholder="Görev başlığı...">
+                        <button id="save-task-btn" class="primary-btn">
+                            <i data-lucide="check"></i>
+                            <span>Kaydet</span>
+                        </button>
+                        <button id="cancel-task-btn" class="secondary-btn">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="tasks-list">
+                        <h3>Aktif Görevler</h3>
+                        <div id="active-tasks" class="task-items">
+                            <!-- Tasks will be inserted here -->
+                        </div>
+                    </div>
+                    
+                    <div class="tasks-list completed-section">
+                        <h3 id="completed-header" class="collapsible">
+                            <i data-lucide="chevron-down"></i>
+                            <span>Tamamlanan Görevler</span>
+                        </h3>
+                        <div id="completed-tasks" class="task-items">
+                            <!-- Completed tasks will be inserted here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calendar Page -->
+            <div id="page-calendar" class="page">
+                <header class="page-header">
+                    <h1>Akademik Takvim</h1>
+                </header>
+                
+                <div class="calendar-container">
+                    <div class="calendar-header">
+                        <button id="prev-month" class="icon-btn">
+                            <i data-lucide="chevron-left"></i>
+                        </button>
+                        <h2 id="current-month">Ocak 2026</h2>
+                        <button id="next-month" class="icon-btn">
+                            <i data-lucide="chevron-right"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="calendar-grid">
+                        <div class="calendar-day-header">Pzt</div>
+                        <div class="calendar-day-header">Sal</div>
+                        <div class="calendar-day-header">Çar</div>
+                        <div class="calendar-day-header">Per</div>
+                        <div class="calendar-day-header">Cum</div>
+                        <div class="calendar-day-header">Cmt</div>
+                        <div class="calendar-day-header">Paz</div>
+                        <div id="calendar-days"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics Page -->
+            <div id="page-analytics" class="page">
+                <header class="page-header">
+                    <h1>Visual Intelligence</h1>
+                    <button id="export-pdf-btn" class="primary-btn">
+                        <i data-lucide="download"></i>
+                        <span>PDF Rapor</span>
+                    </button>
+                </header>
+                
+                <div class="analytics-container">
+                    <div class="chart-card">
+                        <h3>Haftalık Ders Bazlı Çalışma</h3>
+                        <canvas id="weekly-chart"></canvas>
+                    </div>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <i data-lucide="clock"></i>
+                            <div class="stat-content">
+                                <span class="stat-label">Toplam Çalışma</span>
+                                <span class="stat-value" id="total-study-time">0 saat</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <i data-lucide="check-square"></i>
+                            <div class="stat-content">
+                                <span class="stat-label">Toplam Soru</span>
+                                <span class="stat-value" id="total-questions">0</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <i data-lucide="trending-up"></i>
+                            <div class="stat-content">
+                                <span class="stat-label">Ortalama Hız</span>
+                                <span class="stat-value" id="avg-productivity">0 soru/saat</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rehab Page -->
+            <div id="page-rehab" class="page">
+                <header class="page-header">
+                    <h1>Rehabilitasyon Merkezi</h1>
+                </header>
+                
+                <div class="rehab-container">
+                    <div class="breathe-section">
+                        <div id="breathe-orb" class="breathe-orb">
+                            <div class="orb-inner"></div>
+                        </div>
+                        <p id="breathe-instruction" class="breathe-instruction">Başlamak için tıklayın</p>
+                        <div class="breathe-controls">
+                            <button id="breathe-start" class="primary-btn large">
+                                <i data-lucide="wind"></i>
+                                <span>Başlat</span>
+                            </button>
+                            <button id="breathe-stop" class="secondary-btn" style="display:none;">
+                                <i data-lucide="square"></i>
+                                <span>Durdur</span>
+                            </button>
+                        </div>
+                        <div class="breathe-info">
+                            <p>4-4-4 Nefes Döngüsü</p>
+                            <ul>
+                                <li>4 saniye içine çek</li>
+                                <li>4 saniye tut</li>
+                                <li>4 saniye dışarı ver</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Day Details Modal -->
+    <div id="day-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-date">Gün Detayları</h2>
+                <button class="close-modal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Day details will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Session Complete Modal -->
+    <div id="session-complete-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🎉 Oturum Tamamlandı!</h2>
+            </div>
+            <div class="modal-body">
+                <p style="color: var(--slate-300); margin-bottom: 1.5rem;">Tebrikler! Çalışma oturumunuzu tamamladınız.</p>
+                <div class="config-group">
+                    <label>
+                        <span>Kaç soru çözdünüz?</span>
+                        <input type="number" id="session-questions-modal" value="0" min="0" placeholder="Örn: 15">
+                    </label>
+                </div>
+                <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                    <button id="save-session-btn" class="primary-btn" style="flex: 1;">
+                        <i data-lucide="check"></i>
+                        <span>Kaydet</span>
+                    </button>
+                    <button id="skip-session-btn" class="secondary-btn" style="flex: 1;">
+                        <i data-lucide="skip-forward"></i>
+                        <span>Atla</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Membership Modal -->
+    <div id="membership-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Premium Üyelik</h2>
+                <button class="close-modal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="pricing-card">
+                    <h3>KRONOS PRO</h3>
+                    <div class="price">$0.99<span>/ay</span></div>
+                    <ul class="features">
+                        <li><i data-lucide="check"></i> Sınırsız Pomodoro</li>
+                        <li><i data-lucide="check"></i> Gelişmiş Analitik</li>
+                        <li><i data-lucide="check"></i> PDF Raporlar</li>
+                        <li><i data-lucide="check"></i> Bulut Yedekleme</li>
+                    </ul>
+                    <button id="upgrade-btn" class="primary-btn large">
+                        <i data-lucide="crown"></i>
+                        <span>Yükselt</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Password Reset Modal -->
+    <div id="password-reset-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Şifre Sıfırlama</h2>
+                <button class="close-modal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="reset-step-1" class="reset-step">
+                    <p style="color: var(--slate-300); margin-bottom: 1.5rem;">Email adresinizi girin, size şifre sıfırlama kodu gönderelim.</p>
+                    <div class="input-group">
+                        <i data-lucide="mail"></i>
+                        <input type="email" id="reset-email" placeholder="Email adresiniz">
+                    </div>
+                    <div id="reset-error-1" class="error-message"></div>
+                    <button id="send-reset-code-btn" class="primary-btn" style="width: 100%; margin-top: 1rem;">
+                        <i data-lucide="send"></i>
+                        <span>Kod Gönder</span>
+                    </button>
+                </div>
+
+                <div id="reset-step-2" class="reset-step" style="display: none;">
+                    <p style="color: var(--slate-300); margin-bottom: 1rem;">
+                        <strong id="reset-email-display"></strong> adresine 6 haneli kod gönderildi.
+                    </p>
+                    <div style="background: var(--slate-700); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                        <p style="color: var(--warning); font-size: 0.875rem; margin-bottom: 0.5rem;">
+                            <i data-lucide="info"></i> Demo Modu
+                        </p>
+                        <p style="color: var(--slate-300); font-size: 0.875rem;">
+                            Kodunuz: <strong style="color: var(--indigo-400); font-size: 1.5rem; letter-spacing: 0.2em;" id="demo-code-display"></strong>
+                        </p>
+                        <p style="color: var(--slate-400); font-size: 0.75rem; margin-top: 0.5rem;">
+                            (Gerçek uygulamada email'e gönderilir)
+                        </p>
+                    </div>
+                    <div class="input-group">
+                        <i data-lucide="key"></i>
+                        <input type="text" id="reset-code" placeholder="6 haneli kod" maxlength="6">
+                    </div>
+                    <div id="reset-error-2" class="error-message"></div>
+                    <button id="verify-code-btn" class="primary-btn" style="width: 100%; margin-top: 1rem;">
+                        <i data-lucide="check-circle"></i>
+                        <span>Kodu Doğrula</span>
+                    </button>
+                    <button id="resend-code-btn" class="secondary-btn" style="width: 100%; margin-top: 0.5rem;">
+                        <i data-lucide="refresh-cw"></i>
+                        <span>Yeni Kod Gönder</span>
+                    </button>
+                </div>
+
+                <div id="reset-step-3" class="reset-step" style="display: none;">
+                    <p style="color: var(--slate-300); margin-bottom: 1.5rem;">Yeni şifrenizi belirleyin.</p>
+                    <div class="input-group">
+                        <i data-lucide="lock"></i>
+                        <input type="password" id="new-password" placeholder="Yeni şifre (min 6 karakter)">
+                    </div>
+                    <div class="input-group">
+                        <i data-lucide="lock"></i>
+                        <input type="password" id="new-password-confirm" placeholder="Yeni şifre tekrar">
+                    </div>
+                    <div id="reset-error-3" class="error-message"></div>
+                    <button id="change-password-btn" class="primary-btn" style="width: 100%; margin-top: 1rem;">
+                        <i data-lucide="save"></i>
+                        <span>Şifreyi Değiştir</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Modal -->
+    <div id="register-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Hesap Oluştur</h2>
+                <button class="close-modal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="login-form" style="background: none; padding: 0;">
+                    <div class="input-group">
+                        <i data-lucide="user"></i>
+                        <input type="text" id="register-name" placeholder="Ad Soyad">
+                    </div>
+                    <div class="input-group">
+                        <i data-lucide="mail"></i>
+                        <input type="email" id="register-email" placeholder="Email">
+                    </div>
+                    <div class="input-group">
+                        <i data-lucide="lock"></i>
+                        <input type="password" id="register-password" placeholder="Şifre (min 6 karakter)">
+                    </div>
+                    <div class="input-group">
+                        <i data-lucide="lock"></i>
+                        <input type="password" id="register-password-confirm" placeholder="Şifre Tekrar">
+                    </div>
+                    <div id="register-error" class="error-message"></div>
+                    <button id="register-submit-btn" class="primary-btn" style="width: 100%;">
+                        <i data-lucide="user-plus"></i>
+                        <span>Hesap Oluştur</span>
+                    </button>
+                    <p style="text-align: center; margin-top: 1rem; color: var(--slate-400); font-size: 0.875rem;">
+                        Zaten hesabınız var mı? 
+                        <a href="#" id="back-to-login" style="color: var(--indigo-400); text-decoration: none;">Giriş yap</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script src="js/auth.js"></script>
+    <script src="js/timer.js"></script>
+    <script src="js/tasks.js"></script>
+    <script src="js/rehab.js"></script>
+    <script src="js/reports.js"></script>
+    <script src="js/app.js"></script>
+    
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registered:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('ServiceWorker registration failed:', error);
+                    });
+            });
+        }
+        
+        // Install prompt for PWA
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            console.log('PWA install prompt ready');
+        });
+    </script>
+</body>
+</html>
